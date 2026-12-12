@@ -43,6 +43,23 @@ In this project you model the city as a weighted, undirected graph and build the
     └── Node.hpp
 ```
 
+## Build and Run
+
+Requires CMake 3.10+ and a C++17 compiler.
+
+```bash
+mkdir build
+cd build
+cmake ..
+cmake --build .
+cd ..
+./build/meetup
+```
+
+The program reads from standard input and prints no prompts. 
+
+If you add new `.cpp` files, list them in `add_executable(...)` in `CMakeLists.txt`.
+
 ## Input Format
 
 ```text
