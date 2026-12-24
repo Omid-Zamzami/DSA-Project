@@ -29,8 +29,9 @@ private:
     int graphVersion_ = 0;
 
     static constexpr double kScoreTolerance = 1e-9;
-
-    void dfs(Node* node);
+    Edge* findEdge(Node* from, Node* to) const;
+    void dfs(Node* node, DynamicList<Node*>& visitedNodes, bool& isFirst);
+    void resetVisited(DynamicList<Node*>& visitedNodes);
     void invalidateDijkstraCache();
 
 // TODO: private helpers (visited reset, distance computation).
