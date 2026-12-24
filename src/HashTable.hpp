@@ -13,14 +13,25 @@ public:
     HashTable(const HashTable&) = delete;
     HashTable& operator=(const HashTable&) = delete;
 
-    void insert(Node* node); 
-    Node* find(int number) const;
+    void insert(Node* node);        // takes ownership
+    Node* find(int number) const;   // nullptr if not found
 
 private:
-    int hash(int number) const;
+    struct BucketEntry {
+        Node* node;
+        BucketEntry* next;
+    };
 
-    // TODO: storage and collision handling.
-    // Raw arrays are allowed here; STL containers are not.
+    static constexpr int kInitialCapacity = 1024;
+
+    BucketEntry** buckets_ = nullptr;
+    int capacity_ = 0;
+    int size_ = 0;
+
+    int hash(int number) const;
+    int hashForCapacity(int number, int cap) const;
+    void rehash(int newCapacity);
+    void clearBuckets(BucketEntry** buckets, int cap, bool deleteNodes);
 };
 
 #endif
