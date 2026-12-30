@@ -20,6 +20,7 @@ public:
 
     void setFairMode();
     bool setWeightedMode(double alpha);
+    const DynamicList<DijkstraResult>* getShortestPaths(int sourceNumber);
 
 private:
     HashTable nodes_;
@@ -32,6 +33,7 @@ private:
     Edge* findEdge(Node* from, Node* to) const;
     void dfs(Node* node, DynamicList<Node*>& visitedNodes, bool& isFirst);
     void resetVisited(DynamicList<Node*>& visitedNodes);
+    void computeDijkstra(Node* source);
     void invalidateDijkstraCache();
 
 // TODO: private helpers (visited reset, distance computation).

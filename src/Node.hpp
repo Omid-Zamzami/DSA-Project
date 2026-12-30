@@ -22,6 +22,8 @@ struct DijkstraResult {
 struct Node {
     int number;
     bool visited = false;
+    bool dijkstraDiscovered = false;
+    long long dijkstraDist = 0;
     DynamicList<Edge> edges;
 
     // TODO (Phase 2): populate and use this cache.
