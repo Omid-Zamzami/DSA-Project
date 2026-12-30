@@ -1,5 +1,6 @@
 #include "Graph.hpp"
 #include <iostream>
+#include <cmath>
 namespace {
 struct HeapEntry{
     Node* node;
@@ -93,7 +94,81 @@ private:
         }
     }
 };
+template<typename T>
+struct RawArray {
+    T*data = nullptr;
+    explicit RawArray(int n) : data(new T[n]) {}
+    ~RawArray() {
+        delete[] data;
+    }
+    RawArray(const RawArray&) = delete;
+    RawArray& operator=(const RawArray&) = delete;
+};
+struct OriginGroup
+{
+    int number;
+    int count;
+};
 
+struct DistCount
+{
+    long long distance;
+    int count;
+};
+
+struct CandidateScore
+{
+    int cafe;
+    long double score;
+};
+
+struct SortedPathArray {
+    DijkstraResult** arrays = nullptr;
+    int* lengths = nullptr;
+    int* cursors = nullptr;
+    int count = 0;
+    explicit SortedPathArray(int n) : arrays(new DijkstraResult*[n]()), lengths(new int[n]()), cursors(new int[n]()), count(n) {}
+
+    ~SortedPathArray() {
+        for (int i=0; i<count;++i) delete[] arrays[i];
+        delete[] arrays;
+        delete[] lengths;
+        delete[] cursors;
+    }
+    SortedPathArray(const SortedPathArray&) = delete;
+    SortedPathArray& operator=(const SortedPathArray&) = delete;
+};
+
+template<typename T, typename Less>
+void siftDownRange(T* arr, int n, int idx, Less less) {
+    while (true) {
+        int left = 2*idx + 1;
+        int right = 2*idx + 2;
+        int largest = idx;
+        if ((left < n) && (less(arr[largest], arr[left]))) largest = left;
+        if ((right < n) && (less(arr[largest], arr[right]))) largest = right;
+        if (largest != idx) {
+            T tmp = arr[idx];
+            arr[idx] = arr[largest];
+            arr[largest] = tmp;
+            idx = largest;
+        }
+        else break;
+    }
+}
+
+template<typename T, typename Less>
+void heapSort(T* arr, int n, Less less) {
+    for (int i=n/2 - 1; i >= 0; --i) {
+        siftDownRange(arr, n, i, less);
+    }
+    for (int end= n-1; end>0; --end) {
+        T tmp = arr[0];
+        arr[0] = arr[end];
+        arr[end] = tmp;
+        siftDownRange(arr, end, 0, less);
+    }
+}
 }
 
 Edge* Graph::findEdge(Node* from, Node* to) const {
@@ -153,19 +228,104 @@ void Graph::printDfsOrder() {
     resetVisited(visitedNodes);
 }
 
-void Graph::printFairMeetingNodes(const DynamicList<int>& /*participants*/) {
-    // TODO: skip cafes unreachable for anyone; print all best cafes
-    // in ascending order (ties within kScoreTolerance), else "None".
-    // Use cached distances when the version matches.
+void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
+    int n = participants.size();
+    if (n == 0) {std::cout << "None\n"; return;}
+    RawArray<int> origins(n);
+    int idx = 0;
+    for (DynamicList<int>::Item* item = participants.head(); item!=nullptr; item = item->next) {
+        origins.data[idx++] = item->value;
+    }
+    heapSort(origins.data, n, [](int a, int b) {return b > a;});
+    RawArray<OriginGroup> groups(n);
+    int groupCount = 0;
+    for (int i=0; i<n; ++i) {
+        if (groupCount > 0 && groups.data[groupCount-1].number == origins.data[i]) ++groups.data[groupCount-1].count;
+        else groups.data[groupCount++] = OriginGroup{origins.data[i], 1};
+    }
+
+    SortedPathArray allPaths(groupCount);
+    for (int r=0; r < groupCount; ++r) {
+        const DynamicList<DijkstraResult>* list = getShortestPaths(groups.data[r].number);
+        if (list == nullptr || list->isEmpty()) {
+            std::cout << "None\n";
+            return;
+        }
+        int len = list->size();
+        allPaths.arrays[r] = new DijkstraResult[len];
+        allPaths.lengths[r] = len;
+        int pos = 0;
+        for (DynamicList<DijkstraResult>::Item* item = list->head(); item != nullptr; item = item->next) {
+            allPaths.arrays[r][pos++] = item->value;
+        }
+
+        heapSort(allPaths.arrays[r], len, [](const DijkstraResult& a, const DijkstraResult& b) {return a.destination < b.destination;});
+    }
+
+    int baseLen = allPaths.lengths[0];
+    RawArray<CandidateScore> candidates(baseLen);
+    RawArray<DistCount> distCounts(groupCount);
+    int candidateCount = 0;
+    for (int i=0; i<baseLen; ++i) {
+        int cafe = allPaths.arrays[0][i].destination;
+        distCounts.data[0] = DistCount{allPaths.arrays[0][i].distance, groups.data[0].count};
+        bool reachableByAll = true, exhausted = false;
+        for (int r=1; r< groupCount; ++r) {
+            int& cur = allPaths.cursors[r];
+            int len = allPaths.lengths[r];
+            while (cur < len && allPaths.arrays[r][cur].destination < cafe) cur++;
+            if (cur == len) {reachableByAll = false; exhausted = true; break;}
+            if (allPaths.arrays[r][cur].destination != cafe) {reachableByAll = false; break;}
+            distCounts.data[r] = DistCount{allPaths.arrays[r][cur].distance, groups.data[r].count};
+        }
+        if (exhausted) break;
+        if (!reachableByAll) continue;
+
+        heapSort(distCounts.data, groupCount, [](const DistCount& a, const DistCount& b) {return a.distance < b.distance;});
+        long double prefixSum = 0.0L;
+        long double pairDiffSum = 0.0L;
+        int seen = 0;
+        for (int r = 0; r <groupCount; ++r) {
+            long double d = static_cast<long double>(distCounts.data[r].distance);
+            long double c = static_cast<long double>(distCounts.data[r].count);
+            pairDiffSum += c*((d*static_cast<long double>(seen)) - prefixSum);
+            prefixSum += c*d;
+            seen += distCounts.data[r].count;
+        }
+
+        long double fairScore = 0.0L;
+        if (n>=2) {
+            long double totalPairs = (static_cast<long double>(n) * static_cast<long double>(n-1)) / 2.0L;
+            fairScore = pairDiffSum / totalPairs;
+        }
+        long double avgDist = prefixSum / static_cast<long double>(n);
+        long double alpha = static_cast<long double>(alpha_);
+        long double score = (alpha_ == 1.0) ? fairScore : (alpha*fairScore + (1.0L - alpha) * avgDist);
+        candidates.data[candidateCount++] = CandidateScore{cafe, score};
+    }
+    if (candidateCount == 0) {std::cout << "None\n"; return;}
+    long double minScore = candidates.data[0].score;
+    for (int i =1; i < candidateCount; ++i) {if (candidates.data[i].score < minScore) minScore = candidates.data[i].score;}
+    bool isFirst = true;
+    long double tol = static_cast<long double>(kScoreTolerance);
+    for (int i=0; i<candidateCount; ++i) {
+        if (candidates.data[i].score - minScore <= tol) {
+            if (!isFirst) std::cout << ' ';
+            std::cout << candidates.data[i].cafe;
+            isFirst = false;
+        }
+    }
+    std::cout << '\n';
 }
 
 void Graph::setFairMode() {
-    // TODO
+    alpha_ = 1.0;
 }
 
-bool Graph::setWeightedMode(double /*alpha*/) {
-    // TODO: alpha must be in [0, 1].
-    return false;
+bool Graph::setWeightedMode(double alpha) {
+    if (!std::isfinite(alpha) || alpha < 0.0 || alpha > 1.0) return false;
+    alpha_ = alpha;
+    return true;
 }
 
 const DynamicList<DijkstraResult>* Graph::getShortestPaths(int sourceNumber) {
