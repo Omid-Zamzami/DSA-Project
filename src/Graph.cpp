@@ -200,19 +200,105 @@ bool Graph::addEdge(int a, int b, int cost) {
     return true;
 }
 
-bool Graph::updateEdge(int /*a*/, int /*b*/, int /*cost*/) {
-    // TODO: keep open/closed state; invalidate cache on real change.
-    return false;
+bool Graph::updateEdge(int a, int b, int cost) {
+    if (a == b || cost < 0) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    Edge* edgeAB = findEdge(nodeA, nodeB);
+    Edge* edgeBA = findEdge(nodeB, nodeA);
+    if (edgeAB == nullptr || edgeBA == nullptr) {
+        return false;
+    }
+
+    if (edgeAB->cost != cost) {
+        edgeAB->cost = cost;
+        edgeBA->cost = cost;
+        invalidateDijkstraCache();
+    }
+    return true;
 }
 
-bool Graph::closeEdge(int /*a*/, int /*b*/) {
-    // TODO: keep cost; invalidate cache on real change.
-    return false;
+bool Graph::closeEdge(int a, int b) {
+    if (a == b) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    Edge* edgeAB = findEdge(nodeA, nodeB);
+    Edge* edgeBA = findEdge(nodeB, nodeA);
+    if (edgeAB == nullptr || edgeBA == nullptr) {
+        return false;
+    }
+
+    if (!edgeAB->closed) {
+        edgeAB->closed = true;
+        edgeBA->closed = true;
+        invalidateDijkstraCache();
+    }
+    return true;
 }
 
-bool Graph::openEdge(int /*a*/, int /*b*/) {
-    // TODO: keep cost; invalidate cache on real change.
-    return false;
+bool Graph::openEdge(int a, int b) {
+    if (a == b) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    Edge* edgeAB = findEdge(nodeA, nodeB);
+    Edge* edgeBA = findEdge(nodeB, nodeA);
+    if (edgeAB == nullptr || edgeBA == nullptr) {
+        return false;
+    }
+
+    if (edgeAB->closed) {
+        edgeAB->closed = false;
+        edgeBA->closed = false;
+        invalidateDijkstraCache();
+    }
+    return true;
+}
+
+bool Graph::removeEdge(int a, int b) {
+    if (a == b) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    if (findEdge(nodeA, nodeB) == nullptr || findEdge(nodeB, nodeA) == nullptr) {
+        return false;
+    }
+
+    nodeA->edges.removeFirstIf([nodeB](const Edge& edge) {
+        return edge.target == nodeB;
+    });
+    nodeB->edges.removeFirstIf([nodeA](const Edge& edge) {
+        return edge.target == nodeA;
+    });
+
+    invalidateDijkstraCache();
+    return true;
 }
 
 bool Graph::hasNode(int number) const {
