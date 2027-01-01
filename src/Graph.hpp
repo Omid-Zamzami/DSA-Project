@@ -3,7 +3,6 @@
 
 #include "HashTable.hpp"
 
-// Mutators return false on invalid input and leave the graph unchanged.
 class Graph {
 public:
     bool addNode(int number);
@@ -27,7 +26,7 @@ private:
     HashTable nodes_;
     Node* start_ = nullptr;
 
-    double alpha_ = 1.0;     // 1.0 = fair mode
+    double alpha_ = 1.0;
     int graphVersion_ = 0;
 
     static constexpr double kScoreTolerance = 1e-6;
@@ -37,7 +36,6 @@ private:
     void computeDijkstra(Node* source);
     void invalidateDijkstraCache();
 
-// TODO: private helpers (visited reset, distance computation).
 };
 
 #endif

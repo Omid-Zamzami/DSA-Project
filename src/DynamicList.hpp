@@ -1,7 +1,6 @@
 #ifndef DYNAMIC_LIST_HPP
 #define DYNAMIC_LIST_HPP
 
-// Project-owned singly linked list. STL containers are not allowed.
 template <typename T>
 class DynamicList {
 public:
