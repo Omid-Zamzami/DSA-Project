@@ -3,8 +3,6 @@
 
 #include "Node.hpp"
 
-// Node lookup by cafe number.
-// Owns inserted Node objects; callers use non-owning Node*.
 class HashTable {
 public:
     HashTable();
@@ -13,8 +11,8 @@ public:
     HashTable(const HashTable&) = delete;
     HashTable& operator=(const HashTable&) = delete;
 
-    void insert(Node* node);        // takes ownership
-    Node* find(int number) const;   // nullptr if not found
+    void insert(Node* node);
+    Node* find(int number) const;
 
 private:
     struct BucketEntry {

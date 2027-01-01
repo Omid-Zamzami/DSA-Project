@@ -1,7 +1,5 @@
 #include "HashTable.hpp"
 
-#include <iostream>
-
 HashTable::HashTable() : capacity_(kInitialCapacity), size_(0) {
     buckets_ = new BucketEntry*[capacity_];
     for (int i = 0; i < capacity_; ++i) {
@@ -35,7 +33,6 @@ HashTable::~HashTable() {
 }
 
 int HashTable::hashForCapacity(int number, int cap) const {
-    // Unsigned mix to avoid negative modulo and improve distribution.
     unsigned int x = static_cast<unsigned int>(number);
     x ^= x >> 16;
     x *= 0x7feb352dU;
@@ -76,7 +73,6 @@ void HashTable::insert(Node* node) {
         return;
     }
 
-    // Rehash when load factor exceeds ~0.75.
     if ((size_ + 1) * 4 > capacity_ * 3) {
         rehash(capacity_ * 2);
     }
@@ -84,7 +80,6 @@ void HashTable::insert(Node* node) {
     int idx = hash(node->number);
     for (BucketEntry* cur = buckets_[idx]; cur != nullptr; cur = cur->next) {
         if (cur->node->number == node->number) {
-            // Replace owned node if duplicate number is inserted.
             if (cur->node != node) {
                 delete cur->node;
                 cur->node = node;
